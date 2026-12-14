@@ -1,0 +1,27 @@
+{
+  "id": "1029384756123_9876543210987",
+  "message": "Découvrez notre nouveau menu couscous royal ce week-end !",
+  "created_time": "2026-11-20T14:30:00+0000",
+  "like": { "summary": { "total_count": 42 } },
+  "love": { "summary": { "total_count": 18 } },
+  "haha": { "summary": { "total_count": 2 } },
+  "wow": { "summary": { "total_count": 5 } },
+  "sad": { "summary": { "total_count": 0 } },
+  "angry": { "summary": { "total_count": 1 } },
+  "comments": {
+    "data": [
+      {
+        "id": "9876543210987_11111",
+        "message": "El makla bnina barcha ama el service chwaya rzin",
+        "created_time": "2026-11-20T15:05:12+0000",
+        "like_count": 7
+      },
+      {
+        "id": "9876543210987_22222",
+        "message": "Prix raisonnable et accueil chaleureux",
+        "created_time": "2026-11-20T15:40:00+0000",
+        "like_count": 0
+      }
+    ]
+  }
+}

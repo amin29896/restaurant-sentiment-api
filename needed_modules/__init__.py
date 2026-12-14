@@ -1,4 +1,3 @@
-from .predictionresult import *
-from .config import *
+from .schemas import *
 from .processor import *
 from .exceptions import *

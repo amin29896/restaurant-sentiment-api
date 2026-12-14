@@ -1,0 +1,23 @@
+{
+  "id": "17895695668004550",
+  "caption": "Notre tiramisu maison préparé chaque matin ☕🍰",
+  "media_type": "IMAGE",
+  "timestamp": "2026-11-21T10:15:00+0000",
+  "like_count": 134,
+  "comments": {
+    "data": [
+      {
+        "id": "17912345678901234",
+        "text": "Meilleur tiramisu à Sfax sans hésitation !",
+        "timestamp": "2026-11-21T10:42:10+0000",
+        "like_count": 12
+      },
+      {
+        "id": "17998765432109876",
+        "text": "Un peu cher par rapport à la portion",
+        "timestamp": "2026-11-21T11:10:05+0000",
+        "like_count": 0
+      }
+    ]
+  }
+}
