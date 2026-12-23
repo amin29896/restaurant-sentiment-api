@@ -4,7 +4,7 @@ from collections import Counter
 from dataclasses import dataclass,field
 from typing import Any
 from lingua import Language,LanguageDetectorBuilder
-
+from schemas import CommentPayload 
 MIN_LETTERS=8
 MIN_ENGLISH_CONFIDENCE=0.45
 
@@ -22,13 +22,8 @@ _CANDIDATES=[Language.ENGLISH,Language.FRENCH, Language.ARABIC, Language.SPANISH
 _DETECTOR=LanguageDetectorBuilder.from_languages(*_CANDIDATES).build()
 
 @dataclass
-class KeptComment:
-    comment:Any
-    clean_text:str
-    english_confidence:float
-@dataclass
 class FilterResult:
-    kept:list[KeptComment]=field(default_factory=list)
+    kept:list[CommentPayload]=field(default_factory=list)
     dropped:Counter=field(default_factory=Counter)
     @property
     def received(self)->int:
@@ -63,7 +58,7 @@ def english_confidence(text:str)->str:
         if item.language==Language.ENGLISH:
             return item.value
     return 0.0
-def filter_comments(comments:list)->FilterResult:
+def filter_comments(comments:list[CommentPayload])->FilterResult:
     result=FilterResult()
     seen:set(FilterResult)=set()
     for comment in comments:
@@ -88,5 +83,6 @@ def filter_comments(comments:list)->FilterResult:
         if confidence <MIN_ENGLISH_CONFIDENCE:
             result.dropped["not_english"]+=1
             continue
-        result.kept.append(KeptComment(comment,cleaned,confidence))
+        comment.language="ENGLISH"
+        result.kept.append(comment)
     return(result)

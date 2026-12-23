@@ -1,5 +1,5 @@
 from enum import Enum
-from pydantic import BaseModel,Field,ConfigDict,SecretStr,field_validator
+from pydantic import BaseModel,Field,ConfigDict,SecretStr,field_validator,model_validator,computed_field
 from typing import Optional,Literal
 from datetime import datetime,UTC
 from functools import partial
@@ -57,15 +57,15 @@ class AspectFeedback(BaseModel):
         if not (0.98<=total<=1.02):
             raise ValueError("The sum of the probabilities must be equal to 1.0")
         return self
-    @computed_field
+    @computed_field(return_type=float)
     @property
     def sentiment(self) -> Literal["positive","negative","neutral"]:
-        probs={"positive":self.prob_pos
-               "negative":self.prob_neg
+        probs={"positive":self.prob_pos,
+               "negative":self.prob_neg,
                "neutral":self.prob_neu
                 }
         return max(probs,key=probs.get)
-    @computed_field
+    @computed_field(return_type=float)
     @property
     def confidence(self):
         return round(max(self.prob_pos,self.prob_neu,self.prob_neg),4)

@@ -2,21 +2,13 @@ import asyncio
 import json
 import time
 from pathlib import Path
+from .filtering import filter_comments
+from .schemas import *
 from . import *
-async def treat_comment(comment:CommmentPayload)->CommentPayload:
-    lang=await detect_language(comment.text)
+async def feeling(comment:CommmentPayload)->CommentPayload:
     feeling=await detect_feeling(comment.text)
-    comment.language=lang
     comment.feeling=feeling
     return comment
-
-async def detect_language(comment:str)->str:
-    lang=await get_language(comment)
-    return lang
-
-async def detect_feeling(comment:str)->str:
-    feeling=get_feeling(comment)
-    return feeling
 
 async def detect_sentiment(comment:CommentPayload)->dict:
    sentiment=await get_sentiment(comment.text)
@@ -27,12 +19,12 @@ async def calc_score(comment:CommentPayload,negativity_bias:float=1.15)->float:
     if not sentiment:
         return 0.0
     polarity=sentiment["prob_pos"]-sentiment["prob_neg"]
-    precision=1-sentiment["prob_neu"]
+    confidence=1-sentiment["prob_neu"]
     if polarity<0:
-        score=polarity*negativity_bias*precision
-        return score
-    score=polarity*precision
-    return score
+        score=polarity*negativity_bias*confidence
+        return score,
+    score=polarity*confidence
+    return (score,confidence)
 def convert_score(score:float)->float:
     score=score+1
     final_score=(1-(2-score)/2)*100
@@ -47,20 +39,30 @@ def process(request:FeedbackRequest,negativity_bias:float=1.15)->PredictionResul
     tasks2=[]
     for c in comment_list:
         task1=asyncio.create_task(calc_score(c,negativity_bias))
-        task2=asyncio.create_task(treat_comment(c))
+        task2=asyncio.create_task(feeling(c))
         tasks1.append(task1)
         tasks2.append(task2)
 
-    scores=asyncio.gather(*tasks1)
+    scores_confidences=asyncio.gather(*tasks1)
     comments=asyncio.gather(*tasks2)
-    for s in scores:
-        tot_score+=s
-    if not score:
+     if not scores_confidences:
         final_score=0.0
     else:
-        result=tot_score/len(scores)
+        tot_score=0.0
+        for s in scores_confidences:
+            tot_score+=s[0]
+            confidence+=s[1]
+        result=tot_score/len(scores_confidences)
+        confidence=confidence/len(scores_confidences)
         final_score=convert_score(result)
-        
+        if final_score<50.0:
+            overall_sentiment=SentimentLabel().NEGATIVE
+        elif final_score==50.0:
+            overall_sentiment=SentimentLabel().NEUTRAL
+        else:
+            overall_sentiment=SentimentLabel().POSITIVE
+        analysis_result=AnalysisDetails(overall_sentiment=overall_sentiment,satisfaction_score=final_score,confidence=confidence)
+
 
 
 
