@@ -73,15 +73,19 @@ class AspectFeedback(BaseModel):
 class AnalysisDetails(BaseModel):
     overall_sentiment : SentimentLabel
     satisfaction_score: float =Field(ge=0.0,le=100.0)
+    confidence:float=Field(ge=0.0,le=1.0)
     aspects:list[AspectFeedback]=Field(default_factory=list)
     strengths:list[AspectCategory]=Field(default_factory=list)
     for_improving:list[AspectCategory]=Field(default_factory=list)
 class PredictionResult(BaseModel):
-    filename: Optional[str]=None
     status: str
+    platform:str
+    model_version:str
+    comments_received:int
+    comments_used:int
     request_id: Optional[str]=None
     prediction:Optional[AnalysisDetails]=None
-    execution_time:float
+    execution_time_ms:float
     created_at:datetime =Field(default_factory=partial(datetime.now,tz=UTC))
     error_message:Optional[str]=None
 class ApppConfig(BaseModel):

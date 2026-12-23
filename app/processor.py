@@ -4,41 +4,64 @@ import time
 from pathlib import Path
 from . import *
 async def treat_comment(comment:CommmentPayload)->CommentPayload:
-    lang=await detect_language(comment.language)
-    feeling=await detect_feeling(comment.feeling)
-    return CommentPayload(text=comment.text,language=lang,feeling=feeling,reactions=comment.reactions)
-async def get_aspect_feedback(comment:CommentPayload)->list[AspectFeedback]:
-   laspects=await get_aspect_list(comment.text)
-   return(laspects)
-DEFAULT_ASPECT_WEIGHT={"food":1.0,"service":1.0,"price":1.0,"hygiene":1.0,"other":1.0}
-async def calc_score(comment:CommentPayload,custom_weight:dict[str,float]|None=None,negativity_bias:float=1.15)->float:
-    laspects=await get_aspect_feedback(comment)
-    if not laspects:
-        return 0.0
-    weights=DEFAULT_ASPECT_WEIGHT|(custom_weight or {})
-    up=0
-    down=0
-    for l in laspects:
-        polarity=l.prob_pos-l.prob_neg
-        if polarity<0:
-            polarity*=negativity_bias
-        aspect_key=l.category.value.lower() if hasattr(l.category,"value") else l.category.lower()
-        w_i=weights.get(aspect_key,1.0)
-        intensity=max(1-l.prob_neu,0.05)
-        tot_weight=w_i*intensity
-        up+=tot_weight*polarity
-        down+=tot_weight
-    score=up/down if down>0.0 else 0.0
-    return round(max(-1.0,min(1.0,score)),4)
-def process(request:FeedbackRequest,custom_weight:dict[str,float]|None=None,negativity_bias:float=1.15)->PredictionResult:
-    comment_list=request.comments
-    taks=[]
-    for c in comment_list:
-        task=asyncio.create_task(calc_score(c,custom_weight,negativity_bias))
-        tasks.append(task)
+    lang=await detect_language(comment.text)
+    feeling=await detect_feeling(comment.text)
+    comment.language=lang
+    comment.feeling=feeling
+    return comment
 
-    cresults=asyncio.gather(*tasks)
-    rresults=asyncio
+async def detect_language(comment:str)->str:
+    lang=await get_language(comment)
+    return lang
+
+async def detect_feeling(comment:str)->str:
+    feeling=get_feeling(comment)
+    return feeling
+
+async def detect_sentiment(comment:CommentPayload)->dict:
+   sentiment=await get_sentiment(comment.text)
+   return(sentiment)
+
+async def calc_score(comment:CommentPayload,negativity_bias:float=1.15)->float:
+    sentiment=await detect_sentiment(comment.text)
+    if not sentiment:
+        return 0.0
+    polarity=sentiment["prob_pos"]-sentiment["prob_neg"]
+    precision=1-sentiment["prob_neu"]
+    if polarity<0:
+        score=polarity*negativity_bias*precision
+        return score
+    score=polarity*precision
+    return score
+def convert_score(score:float)->float:
+    score=score+1
+    final_score=(1-(2-score)/2)*100
+    return final_score
+    
+
+def process(request:FeedbackRequest,negativity_bias:float=1.15)->PredictionResult:
+    comment_list=filter_comments(request.comments)
+    received_comments=len(request.comments)
+    used_comments=len(comment_list)
+    taks1=[]
+    tasks2=[]
+    for c in comment_list:
+        task1=asyncio.create_task(calc_score(c,negativity_bias))
+        task2=asyncio.create_task(treat_comment(c))
+        tasks1.append(task1)
+        tasks2.append(task2)
+
+    scores=asyncio.gather(*tasks1)
+    comments=asyncio.gather(*tasks2)
+    for s in scores:
+        tot_score+=s
+    if not score:
+        final_score=0.0
+    else:
+        result=tot_score/len(scores)
+        final_score=convert_score(result)
+        
+
 
 
 
